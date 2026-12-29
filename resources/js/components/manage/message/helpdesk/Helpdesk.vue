@@ -17,6 +17,9 @@
                                 <button class="btn btn-outline-primary btn-sm mr-1" @click="clickAddEditTicketModal()" > Submit New Ticket </button>
                                 <a v-if="user_manual_url != '#'" :href="user_manual_url" class="btn btn-outline-success btn-sm" target="_blank" > USER MANUAL </a>
                                 <a href="#" v-else class="btn btn-outline-danger btn-sm"><i> No Manual </i> </a>
+                                <div>
+                                    <button class="btn btn-outline-primary btn-sm mr-1" @click="clickaiPopUP()" > Ask AI </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -113,6 +116,9 @@
             }
         },
         methods: { 
+            clickaiPopUP:function(){
+                window.AiPopUp();
+            },
             ticketSendEmail:function(id){
                 console.log("Ticket Send email"+id);
                 var request = {
