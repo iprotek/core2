@@ -1,4 +1,10 @@
 {
+  "resources/js/manage/message.js": {
+    "file": "assets/message-s5FZwbY1.js",
+    "name": "message",
+    "src": "resources/js/manage/message.js",
+    "isEntry": true
+  },
   "resources/js/manage/sms-sender.js": {
     "file": "assets/sms-sender-D95yJA2X.js",
     "name": "sms-sender",

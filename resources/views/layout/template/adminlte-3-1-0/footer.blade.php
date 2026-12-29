@@ -45,7 +45,10 @@
 
  
 <script src="/iprotek/js/manage/notification.js?v={{ config('assets.version') }}"></script> 
+<!--
 <script src="/iprotek/js/manage/message.js?v={{ config('assets.version') }}"></script> 
+-->
+@vite('resources/js/manage/message.js', 'iprotek/build')
 <script src="/iprotek/js/manage/branches.js?v={{ config('assets.version') }}"></script> 
 <script src="/iprotek/js/manage/app-notifications.js?v={{ config('assets.version') }}"></script> 
 

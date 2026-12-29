@@ -16,7 +16,7 @@ export default defineConfig({
     //base: 'https://cdn.yourdomain.com/',
     laravel({
       input: [
-            //'resources/js/manage/dashboard2.js'
+            'resources/js/manage/message.js',
             'resources/js/manage/sms-sender.js'
           ],
       refresh: true
