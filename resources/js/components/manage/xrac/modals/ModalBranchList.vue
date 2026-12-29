@@ -134,6 +134,7 @@
     import UserInput2Vue from '../../../common/UserInput2.vue';
     import BoostrapSwitch2Vue from '../../../common/BoostrapSwitch2.vue';
     import ValidationVue from '../../../common/Validation.vue';
+    import Swal from '../../../common/Swal.vue'
     export default {
         props:[ "group_id" ],
         components: {
@@ -141,7 +142,8 @@
             "page-footer":PageFooterVue,
             "web-submit":WebSubmitVue,
             "user-input2":UserInput2Vue,
-            "switch2":BoostrapSwitch2Vue
+            "switch2":BoostrapSwitch2Vue,
+            "swal":Swal
         },
         watch: { 
         },

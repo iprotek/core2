@@ -46,10 +46,12 @@
 
 <script>
     import PageFooterVue from '../../common/PageFooter.vue'; 
+    import Swal from '../../common/Swal.vue'
     export default {
         props:[  ],
         components: { 
-            "page-footer":PageFooterVue
+            "page-footer":PageFooterVue,
+            "swal":Swal
         },
         data: function () {
             return {    

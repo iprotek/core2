@@ -92,11 +92,13 @@
 <script> 
     import PageDataTable from '../../../common/PageDataTable.vue';
     import ModalSysNotificationScheduler from './ModalSysNotificationScheduler.vue';
+    import Swal from '../../../common/Swal.vue'
     export default {
         props:[ "group_id", "branch_id" ],
         components: { 
             "page-data-table":PageDataTable,
-            "modal-sys-notification-scheduler":ModalSysNotificationScheduler
+            "modal-sys-notification-scheduler":ModalSysNotificationScheduler,
+            "swal":Swal
         },
         watch: { 
         },

@@ -111,13 +111,15 @@
     import Select2Vue from '../../../../../common/Select2.vue';
     import UserInput2Vue from '../../../../../common/UserInput2.vue';
     import RepeatSetting from '../RepeatSetting.vue';
-    import ValidationVue from '../../../../../common/Validation.vue';
+    import ValidationVue from '../../../../../common/Validation.vue';    
+    import Swal from '../../../../../common/Swal.vue'
     export default {
         props:[ "group_id", "branch_id", "scheduler_id" ],
         $emits:[],
         watch: { 
         },
         components: {
+            "swal":Swal,
             "input2":UserInput2Vue,
             "select2":Select2Vue,
             "switch2":BoostrapSwitch2Vue,

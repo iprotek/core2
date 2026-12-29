@@ -71,7 +71,8 @@
     import BoostrapSwitch2 from '../../../../common/BoostrapSwitch2.vue';
     import PaidScheduleTriggerList from './PaidScheduleTriggerList.vue'; 
     import Validation from '../../../../common/Validation.vue';
-    import TriggerList from './TriggerList.vue';
+    import TriggerList from './TriggerList.vue';    
+    import Swal from '../../../../common/Swal.vue'
     export default {
         props:[ "group_id", "branch_id" ],
         $emits:[],
@@ -82,7 +83,8 @@
             "switch2":BoostrapSwitch2,
             "paid-schedule-trigger":PaidScheduleTriggerList,
             "paid-sms-trigger-list":TriggerList, 
-            "validation":Validation
+            "validation":Validation,
+            "swal":Swal
         },
         data: function () {
             return {        

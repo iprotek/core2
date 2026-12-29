@@ -4,10 +4,17 @@
  * building robust, powerful web applications using Vue and Laravel.
  */
 
+/*
 if(!window.Vue){
     require('bootstrap');
     window.Vue = require('vue').default;
 }
+*/
+import { createApp } from 'vue'
+import Swal from '../components/common/Swal.vue'
+import SmsSenderView from '../components/manage/sms-sender/Index.vue'
+import ModalView from '../components/common/Modal.vue'
+import SysNotification from '../components/manage/notification/Notification.vue'
 
 /**
  * The following block of code may be used to automatically register your
@@ -21,7 +28,16 @@ if(!window.Vue){
 // files.keys().map(key => Vue.component(key.split('/').pop().split('.')[0], files(key).default))
 
 //Vue.component('header-menus', require('./components/manage/HeaderMenu.vue').default);
-Vue.component('sys-notification', require('../components/manage/notification/Notification.vue').default);
+
+const el = document.getElementById('sys-notification')
+//const props = JSON.parse(el.dataset.props)
+const app = createApp(SysNotification)
+app.component('modal-view', ModalView)
+app.component('swal', Swal)
+// Mount app
+app.mount('#sys-notification');
+
+//Vue.component('sys-notification', require('../components/manage/notification/Notification.vue').default);
 
 /**
  * Next, we will create a fresh Vue application instance and attach it to
@@ -29,6 +45,6 @@ Vue.component('sys-notification', require('../components/manage/notification/Not
  * or customize the JavaScript scaffolding to fit your unique needs.
  */
 
-const app = new Vue({
-    el: '#sys-notification-el',
-});
+//const app = new Vue({
+//    el: '#sys-notification-el',
+//});

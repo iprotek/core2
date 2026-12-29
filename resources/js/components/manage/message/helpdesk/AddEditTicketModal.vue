@@ -131,6 +131,7 @@
     import SummernoteVue from '../../../common/Summernote.vue';
     import UserInput2Vue from '../../../common/UserInput2.vue';
     import TicketChatsVue from './TicketChats.vue';
+    import ModalView from '../../../common/Modal.vue';
     export default {
         props:[  ],
         components: {

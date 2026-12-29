@@ -11,7 +11,7 @@
             <div v-for="(chatItem, chatIndex) in users" v-bind:key="'chat-user-'+chatItem.id+'-'+_uid+'-'+chatIndex">
                 <a href="#"  class="dropdown-item" @click="clicktChatNotif(chatItem)"> 
                     <div class="media">
-                        <img src="/images/temp-image.png" alt="User Avatar" class="img-size-50 mr-3 img-circle"/>
+                        <img :src="'/images/temp-image.png'" alt="User Avatar" class="img-size-50 mr-3 img-circle"/>
                         <div class="media-body">
                             <h3 class="dropdown-item-title">
                             <small class="text-wrap" :title="chatItem.name" v-if="type == 'sms'">

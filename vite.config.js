@@ -16,6 +16,7 @@ export default defineConfig({
     //base: 'https://cdn.yourdomain.com/',
     laravel({
       input: [
+            'resources/js/manage/notification.js',
             'resources/js/manage/message.js',
             'resources/js/manage/sms-sender.js'
           ],

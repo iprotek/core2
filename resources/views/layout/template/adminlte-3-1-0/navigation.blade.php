@@ -66,16 +66,16 @@
         </li>
       <!-- Messages Dropdown Menu -->
       <li id="message-el" class="nav-item dropdown">
-        <message-notification></message-notification>
+        <div id="message-container"></div>
       </li>
       <!-- Notifications Dropdown Menu -->
       <li id="sys-notification-el" class="nav-item dropdown">
-        <sys-notification></sys-notification>
+        <div id="sys-notification"></div>
       </li>
       
       <!-- Helpdesk Dropdown -->
       <li id="helpdesk-el" class="nav-item dropdown">
-        <helpdesk-notification></helpdesk-notification>
+        <div id="helpdesk-notification"></div>
       </li>
       <li id="apps-list-el" class="nav-item dropdown">
         <app-notifications :group_id="{{$group_id}}" :pay_account_id="{{$pay_account_id}}" current_app_name="{{config('iprotek.app_type')}}" />

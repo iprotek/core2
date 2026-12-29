@@ -1,14 +1,42 @@
 {
+  "_Modal-Dm6a9Vo1.js": {
+    "file": "assets/Modal-Dm6a9Vo1.js",
+    "name": "Modal"
+  },
+  "_UserInput2-B48iksPf.js": {
+    "file": "assets/UserInput2-B48iksPf.js",
+    "name": "UserInput2",
+    "imports": [
+      "_Modal-Dm6a9Vo1.js"
+    ]
+  },
   "resources/js/manage/message.js": {
-    "file": "assets/message-s5FZwbY1.js",
+    "file": "assets/message-B_egtI39.js",
     "name": "message",
     "src": "resources/js/manage/message.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_Modal-Dm6a9Vo1.js",
+      "_UserInput2-B48iksPf.js"
+    ]
+  },
+  "resources/js/manage/notification.js": {
+    "file": "assets/notification-B7WsCtPR.js",
+    "name": "notification",
+    "src": "resources/js/manage/notification.js",
+    "isEntry": true,
+    "imports": [
+      "_Modal-Dm6a9Vo1.js"
+    ]
   },
   "resources/js/manage/sms-sender.js": {
-    "file": "assets/sms-sender-D95yJA2X.js",
+    "file": "assets/sms-sender-CFcf4Ju-.js",
     "name": "sms-sender",
     "src": "resources/js/manage/sms-sender.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_Modal-Dm6a9Vo1.js",
+      "_UserInput2-B48iksPf.js"
+    ]
   }
 }

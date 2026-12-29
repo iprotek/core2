@@ -45,12 +45,14 @@
 <script>    
     import BoostrapSwitch2Vue from '../../../common/BoostrapSwitch2.vue';
     import UserInput2Vue from '../../../common/UserInput2.vue';
+    import Swal from '../../../common/Swal.vue'
 
     export default {
         props:[ "group_id", "branch_id" ],
         components: {
             "switch2":BoostrapSwitch2Vue,
-            "input2":UserInput2Vue
+            "input2":UserInput2Vue,
+            "swal":Swal
         },
         watch: { 
         },
