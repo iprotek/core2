@@ -29,7 +29,7 @@ import SysNotification from '../components/manage/notification/Notification.vue'
 
 //Vue.component('header-menus', require('./components/manage/HeaderMenu.vue').default);
 
-const el = document.getElementById('sys-notification')
+//const el = document.getElementById('sys-notification')
 //const props = JSON.parse(el.dataset.props)
 const app = createApp(SysNotification)
 app.component('modal-view', ModalView)
