@@ -43,6 +43,7 @@ message_container.setAttribute("style", "position: fixed; bottom: 0px; padding-r
 
 //ADD Edit Ticket
 const addEditTicket = createApp(AddEditTicketModal);
+addEditTicket.component('swal', Swal)
 addEditTicket.component('modal-view', ModalView);
 addEditTicket.mount('#add-edit-ticket-modal')
 
@@ -56,6 +57,7 @@ app.mount('#message-container');
 
 //HELPDESK APP
 const app2 = createApp(HelpdeskNotification);
+app2.component('swal', Swal)
 app2.mount('#helpdesk-notification')
 
 
