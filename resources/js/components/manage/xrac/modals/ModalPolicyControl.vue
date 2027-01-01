@@ -73,8 +73,8 @@
                 <div>
                     <button v-if="app_account_id" type="button" class="btn btn-outline-secondary mr-4" @click="loadPolicy()">REVERT</button> 
                     <button type="button" class="btn btn-outline-dark mr-4" data-dismiss="modal" @click="$refs.modal.dismiss()">Close</button> 
-                    <web-submit v-if="!app_account_id" el_class="btn btn-outline-primary" :action="saveRolePolicy"  :icon_class="'fa fa-save'" :label="'SAVE ROLE'"  />
-                    <web-submit v-else el_class="btn btn-outline-primary" :action="saveUserRolePolicy"  :icon_class="'fa fa-save'" :label="'SAVE USER ROLE POLICY'"  />
+                    <web-submit v-if="isLoadRoutes && !app_account_id" el_class="btn btn-outline-primary" :action="saveRolePolicy"  :icon_class="'fa fa-save'" :label="'SAVE ROLE'"  />
+                    <web-submit v-else-if="isLoadRoutes" el_class="btn btn-outline-primary" :action="saveUserRolePolicy"  :icon_class="'fa fa-save'" :label="'SAVE USER ROLE POLICY'"  />
                 </div>
             </template>
         </modal-view> 
@@ -103,7 +103,8 @@
                 errors:[],
                 is_default:false,
                 policyControlList:[],
-                isLoadRoutes:true,
+                loadToken:0,
+                isLoadRoutes:false,
                 routes:[
                     "api.cms.save",
                     "api.collector.batch.add",
@@ -141,19 +142,19 @@
                             return data;
                         });
                     }
-                    return [];
+                    throw new Error("Policy lookup failed");
                 });
             },
             getUserDisablePolicy:function(){
                 var vm = this;
-                let url = `http://billing.iprotek.internal/api/group/${this.group_id}/xrac/policy-control/user-disable-routes/${this.app_account_id}`;
+                let url = `/api/group/${this.group_id}/xrac/policy-control/user-disable-routes/${this.app_account_id}?branch_id=${this.branch_id}`;
                 return WebRequest2('GET', url).then(resp=>{
                     if(resp.ok){
                         return resp.json().then(data=>{
                             return data;
                         });
                     }
-                    return [];
+                    throw new Error("Policy lookup failed");
                 });
             },
             saveRolePolicy:function(){
@@ -205,55 +206,28 @@
                 });
                 
             },
-            loadPolicy(){
-                var vm = this;
-                vm.isLoadRoutes = false;
-                WebRequest2('GET', '/api/group/'+this.group_id+'/xrac/policy-control/list').then(resp=>{
-                    if(resp.ok){
-                        return resp.json().then(data=>{
-                            //console.log(data);
-                            vm.routes = [];
-                            vm.uncheckedRoutes = [];
-                            let routes = [];
-                            vm.policyControlList = data;
-
-                            
-                            //LOAD ROLE POLICY
-                            vm.getRolePolicy().then(selectedPolicyRoutes=>{
-                                
-                                data.forEach(item=>{
-
-                                    let hasItem = selectedPolicyRoutes.filter(a=>a == item.name)[0];
-                                    if(!hasItem)
-                                        routes.push(item.name);
-
-                                });
-                                //console.log(routes);
-                                vm.routes = routes;
-                                vm.initialRoutes = data.map(item => item.name);
-                                vm.selectedRoutes = selectedPolicyRoutes;
-
-
-                                //LOAD USER DISABLED ROUTES
-                                if(vm.app_account_id){
-                                    vm.getUserDisablePolicy().then(data=>{
-                                        //console.log("User disabled policy loaded.");
-                                        vm.uncheckedRoutes = data;
-                                        vm.isLoadRoutes = true;
-                                    });
-                                }
-                                else{
-                                    vm.isLoadRoutes = true;
-                                }
-
-
-                            });
-                       
-
-
-                        });
-                    }
-                });
+            async loadPolicy(){
+                const token = this.loadToken = (this.loadToken || 0) + 1;
+                this.isLoadRoutes = false;
+                this.routes = [];
+                this.selectedRoutes = [];
+                this.uncheckedRoutes = [];
+                try {
+                    const response = await WebRequest2('GET', '/api/group/'+this.group_id+'/xrac/policy-control/list');
+                    if (!response.ok) throw new Error('Policy list unavailable');
+                    const catalog = await response.json();
+                    const selected = await this.getRolePolicy();
+                    const disabled = this.app_account_id ? await this.getUserDisablePolicy() : [];
+                    if (this.loadToken !== token) return;
+                    this.policyControlList = catalog;
+                    this.initialRoutes = catalog.map(item => item.name);
+                    this.routes = this.initialRoutes.filter(name => !selected.includes(name));
+                    this.selectedRoutes = selected;
+                    this.uncheckedRoutes = disabled;
+                    this.isLoadRoutes = true;
+                } catch {
+                    if (this.loadToken === token) window.alert('Could not load permissions. Reopen the editor and try again.');
+                }
             },
             add:function(){
                 var vm = this;
