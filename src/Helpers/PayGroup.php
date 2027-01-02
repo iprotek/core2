@@ -18,10 +18,10 @@ class PayGroup
         if($response_code != 200 && $response_code != 201){
             return null;
         }
-        $result = json_decode($response->getBody(), true); 
+        $result = json_decode($response->getBody(), true, 512, JSON_BIGINT_AS_STRING);
 
-        //Restrition on client_id
-        if($result['app_user_account']['oauth_client_id'] != config('iprotek.pay_client_id')){
+        $clientId = $result['app_user_account']['oauth_client_id'] ?? null;
+        if ((!is_string($clientId) && !is_int($clientId)) || (string) $clientId !== (string) config('iprotek.pay_client_id')) {
             return null;
         }
 
