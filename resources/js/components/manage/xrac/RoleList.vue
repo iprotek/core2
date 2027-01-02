@@ -145,7 +145,7 @@
             
                 this.role_id = Number(id) > 0 ? Number(id) : 0;
                 this.$emit('selection_changed', this.role_id);
-                console.log(this.role_id, this.roleList);
+                //console.log(this.role_id, this.roleList);
             },
             branchesLoaded(list, selected, disabled) {
                 this.disable_multi_branch = disabled;
