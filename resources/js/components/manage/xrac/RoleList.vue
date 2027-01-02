@@ -167,8 +167,10 @@
         },
         methods: { 
             selectRole(id) {
+            
                 this.role_id = Number(id) > 0 ? Number(id) : 0;
                 this.$emit('selection_changed', this.role_id);
+                console.log(this.role_id, this.roleList);
             },
             radioId(branch, role) {
                 return this.radioGroup + '-' + branch + '-' + role;
