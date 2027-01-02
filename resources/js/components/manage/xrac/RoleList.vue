@@ -227,7 +227,7 @@
                         saving: false
                     };
                     this.selectRole(this.assignment.role);
-                    console.log(this.assignment);
+                    //console.log(this.assignment);
                 } catch {
                     if (version === this.selectionVersion) this.loadError = true;
                 }
