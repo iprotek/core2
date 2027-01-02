@@ -8,10 +8,10 @@
                 <app-user-list :theme_info="theme_info" :group_id="group_id" @selected_app_user="selected_app_user" />
             </div>
             <div class="col-md-2" v-if="selected_app_user_id">
-                <role-list :group_id="group_id" :app_user_id="selected_app_user_id" :is_default_setting="false" @selection_changed="(val)=>{ xrole_id = val }" @branch_changed="branch_changed" />
+                <role-list ref="roles" :group_id="group_id" :app_user_id="selected_app_user_id" :is_default_setting="false" @selection_changed="(val)=>{ xrole_id = val }" @branch_changed="branch_changed" />
             </div>
             <div class="col-md-7" v-if="selected_app_user_id && xrole_id">
-                <control-access :group_id="group_id" :branch_id="branch_id" :is_default_setting="false" :app_account_id="selected_app_user_id" :role_id="xrole_id"  />
+                <control-access @role_saved="(user, branch, role) => $refs.roles.roleSaved(user, branch, role)" :group_id="group_id" :branch_id="branch_id" :is_default_setting="false" :app_account_id="selected_app_user_id" :role_id="xrole_id"  />
             </div>
         </div> 
     </div>
@@ -42,6 +42,7 @@
                 this.branch_id = id;
             },
             selected_app_user:function(id){
+                if (this.selected_app_user_id == id) return;
                 this.selected_app_user_id = id;
                 this.xrole_id = 0;
                 /*

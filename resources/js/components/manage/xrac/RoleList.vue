@@ -6,7 +6,7 @@
             </div> 
             <div v-if="!is_default_setting"> 
                     <label v-if="!disable_multi_branch" class="mb-0 mt-2 mx-2">Select Branch:</label>
-                    <branch-selector :is_system_select="false" :input_size="'input-group-lg'" @selection_changed="branch_changed" />
+                    <branch-selector ref="selector" :include_branches="true" @branches_loaded="branchesLoaded" :is_system_select="false" :input_size="'input-group-lg'" @selection_changed="branch_changed($event)" />
            </div>
             <div v-else>
                 <button class="btn btn-outline-success float-right" style="border-radius:0px;" title="Sync roles" @click="$refs.sync_roles.submit()">
@@ -35,7 +35,7 @@
                 <tbody>
                     <tr v-if="!is_default_setting"> 
                         <td colspan="2" class="text-center px-0">
-                            <switch2 v-model="allow_access" :off_color="'red'" @value_changed="allow_access_changed" />
+                            <switch2 v-model="allow_access" :disabled="!userReady || assignments[branch_id].saving" :off_color="'red'" @value_changed="allow_access_changed" />
                         </td>
                         <td colspan="2">
                             <code v-if="!allow_access"> - NO ACCESS - </code>
@@ -56,16 +56,29 @@
                             <code> No Role Found. </code>
                         </td>
                     </tr>
-                    <tr v-for="(role, roleIndex) in roleList" v-bind:key="'role-item-'+role.id+'-'+roleIndex">
+                    <tr v-for="role in roleList" :key="role.id">
                         <th class="text-center" v-text="role.id"></th>
                         <td class="text-center px-0">
-                            <input  style="width:40px;min-width:20px;" :id="'role-'+role.id" :value="role.id" :class="'form-control '+(role.id == role_id ? 'is-valid':'' )" type="radio" name="role-selection" @click=" role_id = role.id; $emit('selection_changed', role.id)" />
+                            <input v-if="!multipleBranches" style="width:40px;min-width:20px;" :id="'role-'+role.id" :value="role.id" :class="'form-control '+(role.id == role_id ? 'is-valid':'' )" type="radio" :name="radioGroup"
+                                    :checked="role_id == role.id" :disabled="!is_default_setting && !userReady"
+                                    @change="selectRole(role.id)" />
                         </td>
                         <td colspan="2" >
-                            <label class="mb-0" :for="'role-'+role.id" v-text="role.name"></label>
+                            <label class="mb-0" :for="multipleBranches ? radioId(branch_id, role.id) : 'role-'+role.id" v-text="role.name"></label>
                             <div>
                                 <small  v-text="role.description" class="text-secondary" ></small>
                             </div>
+                            <template v-if="multipleBranches">
+                                <label v-for="branch in branches" :key="branch.id" class="d-block mb-0"
+                                       :class="branch.id === branch_id ? 'text-primary' : 'font-weight-normal'">
+                                    <input type="radio" :id="radioId(branch.id, role.id)"
+                                           :name="radioGroup + '-' + branch.id" :value="role.id"
+                                           :checked="assignedRole(branch.id) === Number(role.id)"
+                                           :disabled="!assignments[branch.id]"
+                                           @click="branch_changed(branch.id, role.id)">
+                                    {{ branch.text || branch.name }}
+                                </label>
+                            </template>
                         </td>
                         <th v-if="is_default_setting" class="text-center">
                             <code>-N/A-</code>
@@ -88,6 +101,7 @@
 </template>
 
 <script> 
+    import { getCurrentInstance } from 'vue';
     import BoostrapSwitch2Vue from '../../common/BoostrapSwitch2.vue';
     import WebSubmitVue from '../../common/WebSubmit.vue';
     import BranchSelectorVue from './BranchSelector.vue';
@@ -100,41 +114,88 @@
             "modal-role":ModalAddEditRoleVue,
             "web-submit":WebSubmitVue
         },
+        computed: {
+            multipleBranches() {
+                return !this.is_default_setting && this.branches.length > 1;
+            },
+            userReady() {
+                return !!this.assignments[this.branch_id];
+            },
+            allow_access: {
+                get() { return this.assignments[this.branch_id]?.allowed ?? false; },
+                set(value) {
+                    if (this.userReady) this.assignments[this.branch_id].allowed = value;
+                }
+            }
+        },
         watch: { 
             app_user_id(val){
-                if(!val) return;
+                if(this.is_default_setting) return;
                 this.loadUserBranchPositionAccess();
             }
         },
         data: function () {
             return { 
-                allow_access:true,
+                radioGroup: 'role-selection-' + getCurrentInstance().uid,
+                branches: [],
+                assignments: {},
                 roleList:[],
                 isLoading:false,
                 role_id:0,
                 branch_id:0,
-                isUserLoading:false,
+                selectionVersion:0,
                 disable_multi_branch:true
             }
         },
         methods: { 
-            allow_access_changed:function(is_allow){ 
-                var req = {
-                    branch_id: this.branch_id,
-                    app_account_id: this.app_user_id,
-                    is_allowed: is_allow
-                };
-                WebRequest2('POST', '/manage/xrac/user-role/set-branch-role', JSON.stringify(req)).then(resp=>{
-                    resp.json().then(data=>{
-                        //console.log(data);
-                    });
-                });
+            selectRole(id) {
+                this.role_id = Number(id) > 0 ? Number(id) : 0;
+                this.$emit('selection_changed', this.role_id);
             },
-            branch_changed:function(branch_id, disable_multi_branch){
-                this.branch_id = branch_id;
-                this.disable_multi_branch = disable_multi_branch;
+            radioId(branch, role) {
+                return this.radioGroup + '-' + branch + '-' + role;
+            },
+            assignedRole(branch) {
+                return branch === this.branch_id ? this.role_id : this.assignments[branch]?.role;
+            },
+            branchesLoaded(list, selected, disabled) {
+                this.disable_multi_branch = disabled;
+                const branches = disabled ? [{ id: selected }] : list;
+                this.branches = branches.map(b => ({ ...b, id: Number(b.id) })).filter(b => b.id > 0);
+                this.branch_id = this.branches.find(b => b.id === Number(selected))?.id || this.branches[0]?.id || 0;
                 this.loadUserBranchPositionAccess();
-                this.$emit('branch_changed', branch_id);
+            },
+            branch_changed(id, role) {
+                const branch = this.branches.find(b => b.id === Number(id));
+                if (!branch) return;
+                this.branch_id = branch.id;
+                this.$refs.selector.displayBranch(branch);
+                this.$emit('branch_changed', branch.id);
+                this.selectRole(role ?? this.assignments[branch.id]?.role);
+            },
+            roleSaved(user, branch, role) {
+                if (Number(user) === Number(this.app_user_id) && this.assignments[branch]) {
+                    this.assignments[branch].role = Number(role);
+                }
+            },
+            async allow_access_changed(is_allow) {
+                const assignment = this.assignments[this.branch_id];
+                if (!assignment || assignment.saving || this.is_default_setting) return;
+                assignment.saving = true;
+                try {
+                    const resp = await WebRequest2('POST', '/manage/xrac/user-role/set-branch-role', JSON.stringify({
+                        branch_id: this.branch_id,
+                        app_account_id: this.app_user_id,
+                        is_allowed: is_allow
+                    }));
+                    const data = await resp.json();
+                    if (!resp.ok || Number(data.status) !== 1) throw new Error('Branch access update failed');
+                    assignment.allowed = Number(data.user_role.is_allowed) === 1;
+                } catch {
+                    assignment.allowed = !is_allow;
+                } finally {
+                    assignment.saving = false;
+                }
             },
             syncRoles:function(){
                 var  vm = this;
@@ -154,48 +215,58 @@
                 }).join('&');
                 return queryString;
             },
-            loadRoles:function(){
-                var vm = this;
-                vm.isLoading = true;
-                vm.roleList = [];
-                WebRequest2('GET', '/manage/xrac/role/list').then(resp=>{
-                    vm.isLoading = false;
-                    resp.json().then(data=>{
-                        vm.roleList = data;
-                        if(vm.app_user_id){
-                            vm.loadUserBranchPositionAccess();
-                        }
-                    })
-                });
+            async loadRoles() {
+                this.isLoading = true;
+                try {
+                    const resp = await WebRequest2('GET', '/manage/xrac/role/list');
+                    this.roleList = resp.ok ? await resp.json() : [];
+                } catch {
+                    this.roleList = [];
+                } finally {
+                    this.isLoading = false;
+                }
             },
-            loadUserBranchPositionAccess:function(){
-                var vm = this;
-                //vm.allow_access = false;
-                vm.role_id = 0;
-                if(!this.branch_id || !this.app_user_id || vm.isUserLoading) return;
-                vm.isUserLoading = true;
-                WebRequest2('GET', '/manage/xrac/user-role/role-info/'+this.branch_id+'/'+this.app_user_id).then(resp=>{
-                    resp.json().then(data=>{
-                        if(!resp.ok){
-                            vm.allow_access = false;
-                        }
+            async loadUserBranchPositionAccess() {
+                const version = ++this.selectionVersion;
+                this.assignments = {};
+                this.selectRole(0);
+                const user = this.app_user_id;
+                if (!this.branch_id || !user || this.is_default_setting) return;
 
-                        vm.isUserLoading = false;
-                        vm.allow_access = data.is_allowed === true;
-                        if(data.xrole_id > 0){
-                            vm.role_id = data.xrole_id;
-                            vm.$emit('selection_changed', data.xrole_id);
+                // XRAC exposes one assignment per user and branch. Bound concurrent lookups.
+                const results = {};
+                const pending = this.branches.values();
+                const readBranches = async () => {
+                    for (const { id } of pending) {
+                        if (version !== this.selectionVersion) return;
+                        try {
+                            const resp = await WebRequest2('GET', '/manage/xrac/user-role/role-info/'+id+'/'+user);
+                            if (!resp.ok) continue;
+                            const data = await resp.json();
+                            if (data?.branch_id != null && Number(data.branch_id) !== id) continue;
+                            if (data?.app_account_id != null && Number(data.app_account_id) !== Number(user)) continue;
+                            results[id] = {
+                                role: Number(data?.xrole_id) > 0 ? Number(data.xrole_id) : 0,
+                                allowed: Number(data?.is_allowed) === 1,
+                                saving: false
+                            };
+                        } catch {
+                            // An unreadable branch must not be treated as an empty assignment.
                         }
-                    });
-                });
+                    }
+                };
+                await Promise.all(Array.from({ length: Math.min(4, this.branches.length) }, readBranches));
+                if (version !== this.selectionVersion) return;
+                this.assignments = results;
+                const assigned = this.branches.find(b => results[b.id]?.role);
+                this.branch_changed(results[this.branch_id]?.role ? this.branch_id : assigned?.id ?? this.branch_id);
             }
-
         },
-        mounted:function(){     
+        mounted() {
             this.loadRoles();
         },
-        updated:function(){
-
+        beforeUnmount() {
+            this.selectionVersion++;
         }
     }
 </script>

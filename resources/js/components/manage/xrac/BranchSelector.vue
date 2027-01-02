@@ -19,7 +19,7 @@
 <script>
     import Select2Vue from '../../common/Select2.vue';
     export default {
-        props:[ "theme_info", "group_id", "input_size", "is_system_select" ],
+        props:[ "theme_info", "group_id", "input_size", "is_system_select", "include_branches" ],
         components: { select2: Select2Vue },
         data: function () {
             return {    
@@ -33,6 +33,12 @@
             }
         },
         methods: { 
+            displayBranch(branch) {
+                if (this.selected_branch_id == branch.id) return;
+                this.selected_branch_id = branch.id;
+                this.initialBranch = { id: branch.id, text: branch.text || branch.name };
+                this.branchListVersion++;
+            },
             branchSelected:function(branch){
                 if(!branch || !branch.id || branch.id == this.selected_branch_id)
                     return;
@@ -66,7 +72,7 @@
             loadActiveBranches:function(){
                 var vm = this;
                 vm.isLoading = true;
-                WebRequest2('GET', '/manage/xrac/branch/active-list?selected_only=1').then(resp=>{
+                WebRequest2('GET', '/manage/xrac/branch/active-list' + (this.include_branches ? '' : '?selected_only=1')).then(resp=>{
                     vm.isLoading = false;
                     resp.json().then(data=>{
                         //console.log("Branch Data", data);
@@ -77,7 +83,9 @@
                         vm.selected_branch_id = data.selected_id; 
                         vm.hasLoaded = true;
                         vm.disable_multi_branch = data.disable_multi_branch;
-                        if(vm.selected_branch_id)
+                        if (vm.include_branches) {
+                            vm.$emit('branches_loaded', data.list, data.selected_id, data.disable_multi_branch);
+                        } else if(vm.selected_branch_id)
                             vm.$emit('selection_changed', vm.selected_branch_id, data.disable_multi_branch);
 
                     })
