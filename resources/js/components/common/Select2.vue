@@ -3,7 +3,7 @@
         <div v-if="setUp">
             <select :id="selectElID" class="form-control form-select" style="width: 100%;" :multiple="allow_multiple">
                 <option v-if="has_clear === true" :value="-1" selected="selected" v-text="placeholder"></option>
-                <option v-if="item.id != 0" :value="item.id" selected="selected" v-text="item.text"></option>
+                <option v-if="!local_options_only && item.id != 0" :value="item.id" selected="selected" v-text="item.text"></option>
             </select>
         </div>
     </div>
@@ -11,10 +11,12 @@
 <script>
     import { getCurrentInstance } from 'vue'
     export default {
-        props:[ "modelValue", "value" ,"allow_multiple", "minimum_input_length" ,"is_remain_focus_on_enter", "is_clean_after_select", "url", "custom_data" , "default_theme", "append_data", "placeholder", "query_filters" ,"filters", "modal_selector", "allowtag", "has_clear", "disabled", "search_param", "display_items_no", "select_data", "select_template" ],
+        props:[ "modelValue", "value" ,"allow_multiple", "minimum_input_length" ,"is_remain_focus_on_enter", "is_clean_after_select", "url", "custom_data" , "default_theme", "append_data", "placeholder", "query_filters" ,"filters", "modal_selector", "allowtag", "has_clear", "disabled", "search_param", "display_items_no", "local_options_only", "select_data", "select_template" ],
         emits: {
             data_result:(data)=>{},
-            selected:(item, tags)=>{},
+            input:null,
+            'update:modelValue':null,
+            selected:null,
             first_data_load:(data_result, data)=>{}
         },
         components: { 

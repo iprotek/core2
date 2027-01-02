@@ -1,13 +1,10 @@
 <template> 
     <div >
         <div v-if="hasLoaded && !disable_multi_branch" :class="'input-group '+input_size">
-            <select v-if="branchList.length == 0 && disable_multi_branch" class="form-control rounded-0" v-model="selected_branch_id" style="min-width: 100px;" >
-                <option :value="1">#1 DEFAULT COMPANY/BRANCH </option>
-            </select>
-            <select v-else class="form-control rounded-0" style="min-width: 100px;" @change="selection_changed" v-model="selected_branch_id">
-                <option v-for="(item,itemIndex) in branchList" v-bind:key="'branch-'+item.id+'-'+itemIndex" :value="item.id" v-text="item.name" :selected="selected_branch_id == item.id">
-                </option>
-            </select>
+            <div class="input-group-text p-0 flex-grow-1" style="min-width:100px; width:300px;">
+                <select2 :key="branchListVersion" :select_data="branchOptions" :local_options_only="true"
+                         placeholder=" -- SELECT BRANCH -- " @selected="branchSelected" />
+            </div>
             <span title="ID# of Branch" class="input-group-text text-primary rounded-0" >
                 <b v-text="'#'+selected_branch_id"></b>
             </span>
@@ -19,15 +16,24 @@
 </template>
 
 <script>
+    import Select2Vue from '../../common/Select2.vue';
     export default {
         props:[ "theme_info", "group_id", "input_size", "is_system_select" ],
-        components: { 
-        },
-        watch: { 
+        components: { select2: Select2Vue },
+        computed: {
+            branchOptions:function(){
+                const options = this.branchList.map(branch=>({
+                    id:branch.id, text:branch.name, selected:branch.id == this.selected_branch_id
+                }));
+                if(!options.some(option=>option.selected))
+                    options.unshift({id:'', text:'', selected:true});
+                return options;
+            }
         },
         data: function () {
             return {    
                 branchList:[],
+                branchListVersion:0,
                 selected_branch_id:1,
                 isLoading:false,
                 hasLoaded:false,
@@ -36,6 +42,12 @@
             }
         },
         methods: { 
+            branchSelected:function(branch){
+                if(!branch || !branch.id || branch.id == this.selected_branch_id)
+                    return;
+                this.selected_branch_id = branch.id;
+                this.selection_changed();
+            },
             selection_changed:function(){
                 //this.selected_branch_id
                 this.$emit('selection_changed', this.selected_branch_id);
@@ -69,6 +81,8 @@
                         //console.log("Branch Data", data);
                         vm.can_manage_branch = data.can_manage_branch;
                         vm.branchList = data.list;
+                        // Select2 reads local options only when initialized.
+                        vm.branchListVersion++;
                         vm.selected_branch_id = data.selected_id; 
                         vm.hasLoaded = true;
                         vm.disable_multi_branch = data.disable_multi_branch;
