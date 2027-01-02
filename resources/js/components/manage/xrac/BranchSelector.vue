@@ -2,7 +2,8 @@
     <div >
         <div v-if="hasLoaded && !disable_multi_branch" :class="'input-group '+input_size">
             <div class="input-group-text p-0 flex-grow-1" style="min-width:100px; width:300px;">
-                <select2 :key="branchListVersion" :select_data="branchOptions" :local_options_only="true"
+                <select2 :key="branchListVersion" :value="initialBranch"
+                         url="/manage/xrac/branch/active-list" :query_filters="{select2:1}"
                          placeholder=" -- SELECT BRANCH -- " @selected="branchSelected" />
             </div>
             <span title="ID# of Branch" class="input-group-text text-primary rounded-0" >
@@ -20,19 +21,9 @@
     export default {
         props:[ "theme_info", "group_id", "input_size", "is_system_select" ],
         components: { select2: Select2Vue },
-        computed: {
-            branchOptions:function(){
-                const options = this.branchList.map(branch=>({
-                    id:branch.id, text:branch.name, selected:branch.id == this.selected_branch_id
-                }));
-                if(!options.some(option=>option.selected))
-                    options.unshift({id:'', text:'', selected:true});
-                return options;
-            }
-        },
         data: function () {
             return {    
-                branchList:[],
+                initialBranch:null,
                 branchListVersion:0,
                 selected_branch_id:1,
                 isLoading:false,
@@ -75,13 +66,13 @@
             loadActiveBranches:function(){
                 var vm = this;
                 vm.isLoading = true;
-                WebRequest2('GET', '/manage/xrac/branch/active-list').then(resp=>{
+                WebRequest2('GET', '/manage/xrac/branch/active-list?selected_only=1').then(resp=>{
                     vm.isLoading = false;
                     resp.json().then(data=>{
                         //console.log("Branch Data", data);
                         vm.can_manage_branch = data.can_manage_branch;
-                        vm.branchList = data.list;
-                        // Select2 reads local options only when initialized.
+                        const selected = data.list.find(branch=>branch.id == data.selected_id);
+                        vm.initialBranch = selected ? {id:selected.id, text:selected.text || selected.name} : null;
                         vm.branchListVersion++;
                         vm.selected_branch_id = data.selected_id; 
                         vm.hasLoaded = true;

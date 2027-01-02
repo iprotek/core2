@@ -13,11 +13,11 @@
     export default {
         props:[ "modelValue", "value" ,"allow_multiple", "minimum_input_length" ,"is_remain_focus_on_enter", "is_clean_after_select", "url", "custom_data" , "default_theme", "append_data", "placeholder", "query_filters" ,"filters", "modal_selector", "allowtag", "has_clear", "disabled", "search_param", "display_items_no", "local_options_only", "select_data", "select_template" ],
         emits: {
-            data_result:(data)=>{},
+            data_result:null,
             input:null,
             'update:modelValue':null,
             selected:null,
-            first_data_load:(data_result, data)=>{}
+            first_data_load:null
         },
         components: { 
         },

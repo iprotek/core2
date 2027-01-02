@@ -83,6 +83,44 @@ class BranchSelectionHelper
 
     }
 
+    private static function allowedBranchIds($user){
+        return XuserRole::where([
+            "app_account_id"=>PayHttp::pay_account_id($user),
+            "is_allowed"=>true
+        ])->pluck('branch_id');
+    }
+
+    public static function searchActiveBranches($search, $selectedId=null){
+        if(static::disable_multi_branch()){
+            return [];
+        }
+
+        $query = Branch::on()->where('is_active', 1);
+        $user = auth()->user();
+        if(!$user->can('superadmin')){
+            $query->whereIn('id', static::allowedBranchIds($user));
+        }
+        if($selectedId !== null){
+            $query->whereKey($selectedId);
+        }elseif($search !== ''){
+            $query->where(function($match) use ($search){
+                $match->where('name', 'like', '%'.str_replace(' ', '%', $search).'%');
+                if(ctype_digit($search)){
+                    $match->orWhere('id', $search);
+                }
+            });
+        }
+        $results = $query->orderBy('name')->get(['id', 'name as text']);
+        // Only use the legacy default when there are no active branches at all.
+        $name = 'DEFAULT COMPANY/BRANCH';
+        if($results->isEmpty() && ($selectedId === null || $selectedId == 1)
+            && ($search === '' || stripos($name, $search) !== false || $search === '1')
+            && !Branch::on()->where('is_active', 1)->exists()){
+            return [['id'=>1, 'text'=>$name]];
+        }
+        return $results;
+    }
+
     public static function active_branches($user_admin=null){
 
         if(static::disable_multi_branch()){
@@ -109,15 +147,7 @@ class BranchSelectionHelper
          
         if(!$user->can('superadmin')){
             //FILTER BRANCHES BASED ON ALLOWED ACCESS
-            $allowedBranches = XuserRole::where([
-                "app_account_id"=>PayHttp::pay_account_id($user),
-                "is_allowed"=>true
-            ])->get();
-            //GETTING IDS
-            $allowBranchIds=[];
-            foreach($allowedBranches as $allow){
-                $allowBranchIds[] = $allow->branch_id;
-            }
+            $allowBranchIds = static::allowedBranchIds($user)->all();
             
             //FILTERED BRANCHES
             $filterBranches = [];
