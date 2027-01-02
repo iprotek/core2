@@ -134,8 +134,11 @@
         },
         methods:{ 
             getRolePolicy:function(){
-                var vm = this;
-                let url = `/api/group/${this.group_id}/xrac/policy-control/role-routes/${vm.role_id}?branch_id=${this.branch_id}`;
+                let url = '/api/group/' + this.group_id + '/xrac/policy-control/role-routes/' + this.role_id;
+                if (this.app_account_id) {
+                    if (!this.branch_id) throw new Error('A branch is required for user policies');
+                    url += '?branch_id=' + encodeURIComponent(this.branch_id);
+                }
                 return WebRequest2('GET', url).then(resp=>{
                     if(resp.ok){
                         return resp.json().then(data=>{
@@ -159,10 +162,8 @@
             },
             saveRolePolicy:function(){
                 var vm = this;
-                //console.log(vm.group_id, vm.branch_id, vm.role_id, vm.app_account_id);
                 var request = {
                     xrole_id: vm.role_id,
-                    branch_id: vm.branch_id,
                     policy_control_routes: vm.selectedRoutes
                 };
                 //console.log(request);

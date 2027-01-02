@@ -157,7 +157,6 @@ const TreeNode = defineComponent({
 
     setup(props) {
         const expanded = ref(false);
-        const onMoveRoute = inject('onMoveRoute');
         const getRouteDescription = inject('getRouteDescription');
         const uncheckedSet = inject('uncheckedSet');
         const toggleCheck = inject('toggleCheck');
