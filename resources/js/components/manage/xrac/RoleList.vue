@@ -6,7 +6,7 @@
             </div> 
             <div v-if="!is_default_setting"> 
                     <label v-if="!disable_multi_branch" class="mb-0 mt-2 mx-2">Select Branch:</label>
-                    <branch-selector ref="selector" :include_branches="true" @branches_loaded="branchesLoaded" :is_system_select="false" :input_size="'input-group-lg'" @selection_changed="branch_changed($event)" />
+                    <branch-selector :include_branches="true" @branches_loaded="branchesLoaded" :is_system_select="false" :input_size="'input-group-lg'" @selection_changed="branch_changed($event)" />
            </div>
             <div v-else>
                 <button class="btn btn-outline-success float-right" style="border-radius:0px;" title="Sync roles" @click="$refs.sync_roles.submit()">
@@ -35,7 +35,7 @@
                 <tbody>
                     <tr v-if="!is_default_setting"> 
                         <td colspan="2" class="text-center px-0">
-                            <switch2 v-model="allow_access" :disabled="!userReady || assignments[branch_id].saving" :off_color="'red'" @value_changed="allow_access_changed" />
+                            <switch2 v-model="allow_access" :disabled="!userReady || assignment.saving" :off_color="'red'" @value_changed="allow_access_changed" />
                         </td>
                         <td colspan="2">
                             <code v-if="!allow_access"> - NO ACCESS - </code>
@@ -52,16 +52,6 @@
                             <button class="btn btn-link btn-sm" @click="loadUserBranchPositionAccess()">Retry</button>
                         </td>
                     </tr>
-                    <tr v-for="row in missingBranches" :key="'missing-'+row.branch_id">
-                        <td colspan="4">
-                            <label class="mb-0">
-                                <input type="radio" checked disabled :value="row.xrole_id">
-                                {{ roleList.find(role => role.id == row.xrole_id)?.name || 'Role #' + row.xrole_id }}
-                            </label>
-                            <switch2 :model-value="row.is_allowed" :disabled="true" />
-                            <small class="d-block text-warning">Branch #{{ row.branch_id }} unavailable (read only)</small>
-                        </td>
-                    </tr>
                     <tr v-if="isLoading">
                         <td :colspan="is_default_setting ? 7: 4"  class="text-center">
                             <code> Loading Roles</code>
@@ -75,26 +65,15 @@
                     <tr v-for="role in roleList" :key="role.id">
                         <th class="text-center" v-text="role.id"></th>
                         <td class="text-center px-0">
-                            <input v-if="!multipleBranches" style="width:40px;min-width:20px;" :id="'role-'+role.id" :value="role.id" :class="'form-control '+(role.id == role_id ? 'is-valid':'' )" type="radio" :name="radioGroup"
+                            <input style="width:40px;min-width:20px;" :id="'role-'+role.id" :value="role.id" :class="'form-control '+(role.id == role_id ? 'is-valid':'' )" type="radio" :name="radioGroup"
                                     :checked="role_id == role.id" :disabled="!is_default_setting && !userReady"
                                     @change="selectRole(role.id)" />
                         </td>
                         <td colspan="2" >
-                            <label class="mb-0" :for="multipleBranches ? radioId(branch_id, role.id) : 'role-'+role.id" v-text="role.name"></label>
+                            <label class="mb-0" :for="'role-'+role.id" v-text="role.name"></label>
                             <div>
                                 <small  v-text="role.description" class="text-secondary" ></small>
                             </div>
-                            <template v-if="multipleBranches">
-                                <label v-for="branch in branches" :key="branch.id" class="d-block mb-0"
-                                       :class="branch.id === branch_id ? 'text-primary' : 'font-weight-normal'">
-                                    <input type="radio" :id="radioId(branch.id, role.id)"
-                                           :name="radioGroup + '-' + branch.id" :value="role.id"
-                                           :checked="assignedRole(branch.id) === Number(role.id)"
-                                           :disabled="!assignments[branch.id]"
-                                           @click="branch_changed(branch.id, role.id)">
-                                    {{ branch.text || branch.name }}
-                                </label>
-                            </template>
                         </td>
                         <th v-if="is_default_setting" class="text-center">
                             <code>-N/A-</code>
@@ -131,16 +110,13 @@
             "web-submit":WebSubmitVue
         },
         computed: {
-            multipleBranches() {
-                return !this.is_default_setting && this.branches.length > 1;
-            },
             userReady() {
-                return !!this.assignments[this.branch_id];
+                return !!this.branch_id && !!this.assignment;
             },
             allow_access: {
-                get() { return this.assignments[this.branch_id]?.allowed ?? false; },
+                get() { return this.assignment?.allowed ?? false; },
                 set(value) {
-                    if (this.userReady) this.assignments[this.branch_id].allowed = value;
+                    if (this.userReady) this.assignment.allowed = value;
                 }
             }
         },
@@ -154,8 +130,7 @@
             return { 
                 radioGroup: 'role-selection-' + getCurrentInstance().uid,
                 branches: [],
-                assignments: {},
-                missingBranches: [],
+                assignment: null,
                 loadError: false,
                 roleList:[],
                 isLoading:false,
@@ -172,34 +147,23 @@
                 this.$emit('selection_changed', this.role_id);
                 console.log(this.role_id, this.roleList);
             },
-            radioId(branch, role) {
-                return this.radioGroup + '-' + branch + '-' + role;
-            },
-            assignedRole(branch) {
-                return branch === this.branch_id ? this.role_id : this.assignments[branch]?.role;
-            },
             branchesLoaded(list, selected, disabled) {
                 this.disable_multi_branch = disabled;
-                const branches = disabled ? [{ id: selected }] : list;
-                this.branches = branches.map(b => ({ ...b, id: Number(b.id) })).filter(b => b.id > 0);
-                this.branch_id = this.branches.find(b => b.id === Number(selected))?.id || this.branches[0]?.id || 0;
+                this.branches = disabled ? [Number(selected)] : list.map(branch => Number(branch.id));
+                this.branch_changed(selected);
+            },
+            branch_changed(id) {
+                this.branch_id = this.branches.includes(Number(id)) ? Number(id) : 0;
+                this.$emit('branch_changed', this.branch_id);
                 this.loadUserBranchPositionAccess();
             },
-            branch_changed(id, role) {
-                const branch = this.branches.find(b => b.id === Number(id));
-                if (!branch) return;
-                this.branch_id = branch.id;
-                this.$refs.selector.displayBranch(branch);
-                this.$emit('branch_changed', branch.id);
-                this.selectRole(role ?? this.assignments[branch.id]?.role);
-            },
             roleSaved(user, branch, role) {
-                if (Number(user) === Number(this.app_user_id) && this.assignments[branch]) {
-                    this.assignments[branch].role = Number(role);
+                if (Number(user) === Number(this.app_user_id) && Number(branch) === this.branch_id && this.userReady) {
+                    this.assignment.role = Number(role);
                 }
             },
             async allow_access_changed(is_allow) {
-                const assignment = this.assignments[this.branch_id];
+                const assignment = this.assignment;
                 if (!assignment || assignment.saving || this.is_default_setting) return;
                 assignment.saving = true;
                 try {
@@ -248,30 +212,21 @@
             },
             async loadUserBranchPositionAccess() {
                 const version = ++this.selectionVersion;
-                this.assignments = {};
-                this.missingBranches = [];
+                this.assignment = null;
                 this.loadError = false;
                 this.selectRole(0);
-                if (!this.app_user_id || this.is_default_setting) return;
+                if (!this.app_user_id || !this.branch_id || this.is_default_setting) return;
                 try {
-                    const response = await WebRequest2('GET', '/manage/xrac/user-role/assignments/' + this.app_user_id);
+                    const response = await WebRequest2('GET', '/manage/xrac/user-role/role-info/' + this.branch_id + '/' + this.app_user_id);
                     if (!response.ok) throw new Error('Assignment request failed');
-                    const data = await response.json();
+                    const saved = await response.json();
                     if (version !== this.selectionVersion) return;
-                    const byBranch = new Map(data.assignments.map(row => [Number(row.branch_id), row]));
-                    const results = {};
-                    for (const branch of this.branches) {
-                        const saved = byBranch.get(branch.id);
-                        results[branch.id] = {
-                            role: Number(saved?.xrole_id) > 0 ? Number(saved.xrole_id) : 0,
-                            allowed: Number(saved?.is_allowed) === 1,
-                            saving: false
-                        };
-                    }
-                    this.missingBranches = data.missing_branches;
-                    this.assignments = results;
-                    const assigned = this.branches.find(b => results[b.id].role);
-                    this.branch_changed(results[this.branch_id]?.role ? this.branch_id : assigned?.id ?? this.branch_id);
+                    this.assignment = {
+                        role: Number(saved?.xrole_id) > 0 ? Number(saved.xrole_id) : 0,
+                        allowed: Number(saved?.is_allowed) === 1,
+                        saving: false
+                    };
+                    this.selectRole(this.assignment.role);
                 } catch {
                     if (version === this.selectionVersion) this.loadError = true;
                 }
