@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:xrac": "node build-xrac.mjs",
     "preview": "vite preview"
   },
   "devDependencies": {

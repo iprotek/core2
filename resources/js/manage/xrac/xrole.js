@@ -1,16 +1,9 @@
+import { createApp } from 'vue'
+import XPanel from '../../components/manage/xrac/XPanel.vue'
+import Swal from '../../components/common/Swal.vue'
+import Modal from '../../components/common/Modal.vue'
 
-require('bootstrap');
-
-window.Vue = require('vue').default;
- 
-
-//DASHBOARD
-//Vue.component('dashboard', require('./components/admin/Reports.vue').default); 
-Vue.component('xrole-index', require('../../components/manage/xrac/Xrole.vue').default);
-Vue.component('swal', require('../../components/common/Swal.vue').default);  
-Vue.component('modal-view', require('../../components/common/Modal.vue').default); 
-
-
-const app = new Vue({
- el: '#main-content'
-});
+createApp(XPanel, { initial_view: 'role-defaults' })
+    .component('swal', Swal)
+    .component('modal-view', Modal)
+    .mount('#main-content')

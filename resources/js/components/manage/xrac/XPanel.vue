@@ -13,14 +13,14 @@
     import XroleVue from './Xrole.vue';
     import XuserRoleVue from './XuserRole.vue';
     export default {
-        props:[ "theme_info", "group_id" ],
+        props:[ "theme_info", "group_id", "initial_view" ],
         components: { 
             "xrole":XroleVue,
             "xuser-role":XuserRoleVue
         },
         data: function () {
             return { 
-                view:'user-roles'
+                view:this.initial_view || 'user-roles'
             }
         },
         methods: { 

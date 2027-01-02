@@ -46,6 +46,22 @@
                             </div>
                         </td>
                     </tr>
+                    <tr v-if="loadError">
+                        <td colspan="4" class="text-danger">
+                            Couldn't load role assignments.
+                            <button class="btn btn-link btn-sm" @click="loadUserBranchPositionAccess()">Retry</button>
+                        </td>
+                    </tr>
+                    <tr v-for="row in missingBranches" :key="'missing-'+row.branch_id">
+                        <td colspan="4">
+                            <label class="mb-0">
+                                <input type="radio" checked disabled :value="row.xrole_id">
+                                {{ roleList.find(role => role.id == row.xrole_id)?.name || 'Role #' + row.xrole_id }}
+                            </label>
+                            <switch2 :model-value="row.is_allowed" :disabled="true" />
+                            <small class="d-block text-warning">Branch #{{ row.branch_id }} unavailable (read only)</small>
+                        </td>
+                    </tr>
                     <tr v-if="isLoading">
                         <td :colspan="is_default_setting ? 7: 4"  class="text-center">
                             <code> Loading Roles</code>
@@ -139,6 +155,8 @@
                 radioGroup: 'role-selection-' + getCurrentInstance().uid,
                 branches: [],
                 assignments: {},
+                missingBranches: [],
+                loadError: false,
                 roleList:[],
                 isLoading:false,
                 role_id:0,
@@ -229,37 +247,32 @@
             async loadUserBranchPositionAccess() {
                 const version = ++this.selectionVersion;
                 this.assignments = {};
+                this.missingBranches = [];
+                this.loadError = false;
                 this.selectRole(0);
-                const user = this.app_user_id;
-                if (!this.branch_id || !user || this.is_default_setting) return;
-
-                // XRAC exposes one assignment per user and branch. Bound concurrent lookups.
-                const results = {};
-                const pending = this.branches.values();
-                const readBranches = async () => {
-                    for (const { id } of pending) {
-                        if (version !== this.selectionVersion) return;
-                        try {
-                            const resp = await WebRequest2('GET', '/manage/xrac/user-role/role-info/'+id+'/'+user);
-                            if (!resp.ok) continue;
-                            const data = await resp.json();
-                            if (data?.branch_id != null && Number(data.branch_id) !== id) continue;
-                            if (data?.app_account_id != null && Number(data.app_account_id) !== Number(user)) continue;
-                            results[id] = {
-                                role: Number(data?.xrole_id) > 0 ? Number(data.xrole_id) : 0,
-                                allowed: Number(data?.is_allowed) === 1,
-                                saving: false
-                            };
-                        } catch {
-                            // An unreadable branch must not be treated as an empty assignment.
-                        }
+                if (!this.app_user_id || this.is_default_setting) return;
+                try {
+                    const response = await WebRequest2('GET', '/manage/xrac/user-role/assignments/' + this.app_user_id);
+                    if (!response.ok) throw new Error('Assignment request failed');
+                    const data = await response.json();
+                    if (version !== this.selectionVersion) return;
+                    const byBranch = new Map(data.assignments.map(row => [Number(row.branch_id), row]));
+                    const results = {};
+                    for (const branch of this.branches) {
+                        const saved = byBranch.get(branch.id);
+                        results[branch.id] = {
+                            role: Number(saved?.xrole_id) > 0 ? Number(saved.xrole_id) : 0,
+                            allowed: Number(saved?.is_allowed) === 1,
+                            saving: false
+                        };
                     }
-                };
-                await Promise.all(Array.from({ length: Math.min(4, this.branches.length) }, readBranches));
-                if (version !== this.selectionVersion) return;
-                this.assignments = results;
-                const assigned = this.branches.find(b => results[b.id]?.role);
-                this.branch_changed(results[this.branch_id]?.role ? this.branch_id : assigned?.id ?? this.branch_id);
+                    this.missingBranches = data.missing_branches;
+                    this.assignments = results;
+                    const assigned = this.branches.find(b => results[b.id].role);
+                    this.branch_changed(results[this.branch_id]?.role ? this.branch_id : assigned?.id ?? this.branch_id);
+                } catch {
+                    if (version === this.selectionVersion) this.loadError = true;
+                }
             }
         },
         mounted() {
