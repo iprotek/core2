@@ -8,14 +8,7 @@
                 placeholder="Search policies..."
             />
         </div>
-        <TreeNode
-            v-for="(value, key) in tree"
-            :key="key"
-            :name="key"
-            :node="value"
-            :depth="0"
-            :path="key"
-        />
+        <TreeNode :node="tree" :depth="-1" path="" />
     </div>
 </template>
 
@@ -156,7 +149,8 @@ const TreeNode = defineComponent({
     },
 
     setup(props) {
-        const expanded = ref(false);
+        // The root renders its files and folders without a folder header.
+        const expanded = ref(!props.path);
         const getRouteDescription = inject('getRouteDescription');
         const uncheckedSet = inject('uncheckedSet');
         const toggleCheck = inject('toggleCheck');
@@ -218,7 +212,7 @@ const TreeNode = defineComponent({
             return h('div', { class: 'tree-node' }, [
 
                 // ROW
-                h('div', {
+                props.path && h('div', {
                     class: 'folder',
                     style: {
                         paddingLeft: `${props.depth * 20}px`
@@ -275,10 +269,11 @@ const TreeNode = defineComponent({
 
                     ...folders().map(key =>
                         h(TreeNode, {
+                            key,
                             name: key,
                             node: props.node[key],
                             depth: props.depth + 1,
-                            path: `${props.path}.${key}`
+                            path: props.path ? `${props.path}.${key}` : key
                         })
                     ),
 
